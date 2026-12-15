@@ -1,0 +1,1249 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SENTINEL SURVEY | EA NAVIGATION & LOCATOR</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+<style>
+:root {
+  --green:#087443;
+  --dark:#064d30;
+  --gold:#e9b949;
+  --light:#f2f6f3;
+  --border:#dce5df;
+}
+
+* {
+  box-sizing:border-box;
+}
+
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--light);
+  color:#20342a;
+}
+
+/* HEADER */
+
+header {
+  background:linear-gradient(110deg,#064d30,#0b8050);
+  color:white;
+  padding:16px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.header-title {
+  font-size:19px;
+  font-weight:bold;
+}
+
+.header-sub {
+  font-size:12px;
+  margin-top:5px;
+  opacity:.85;
+}
+
+.flag {
+  width:38px;
+  height:25px;
+  background:linear-gradient(
+    to bottom,
+    #ce2935 0%,
+    #ce2935 30%,
+    white 30%,
+    white 38%,
+    #087443 38%,
+    #087443 62%,
+    white 62%,
+    white 70%,
+    #2454a4 70%
+  );
+  border:1px solid white;
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+/* MAIN LAYOUT */
+
+main {
+  display:grid;
+  grid-template-columns:300px minmax(350px,1fr) 280px;
+  gap:12px;
+  padding:12px;
+  max-width:1900px;
+  margin:auto;
+}
+
+.panel {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+}
+
+.panel-heading {
+  padding:14px;
+  font-size:14px;
+  font-weight:bold;
+  border-bottom:1px solid var(--border);
+}
+
+.panel-content {
+  padding:13px;
+}
+
+label {
+  display:block;
+  font-size:11px;
+  font-weight:bold;
+  margin-bottom:6px;
+  color:#65746b;
+  text-transform:uppercase;
+}
+
+.field {
+  margin-bottom:13px;
+}
+
+input,select {
+  width:100%;
+  padding:10px;
+  border:1px solid #ccd9d0;
+  border-radius:7px;
+  font-size:13px;
+  background:white;
+}
+
+button {
+  padding:10px;
+  border:none;
+  border-radius:7px;
+  background:var(--green);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  font-size:12px;
+}
+
+button:hover {
+  background:var(--dark);
+}
+
+.secondary {
+  background:#eaf2ed;
+  color:var(--green);
+  border:1px solid #cbdccf;
+}
+
+.btn-row {
+  display:flex;
+  gap:7px;
+}
+
+.btn-row button {
+  flex:1;
+}
+
+/* MAP */
+
+#map {
+  width:100%;
+  height:calc(100vh - 150px);
+  min-height:550px;
+}
+
+.map-panel {
+  position:relative;
+}
+
+.map-tools {
+  position:absolute;
+  top:12px;
+  right:12px;
+  z-index:500;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+
+.legend {
+  position:absolute;
+  bottom:15px;
+  left:12px;
+  z-index:500;
+  background:white;
+  padding:10px;
+  border-radius:7px;
+  font-size:11px;
+  line-height:2;
+  box-shadow:0 2px 6px #0002;
+}
+
+.swatch {
+  display:inline-block;
+  width:14px;
+  height:10px;
+  background:#f5bd4a66;
+  border:1px solid #d58c12;
+  margin-right:6px;
+}
+
+.dot {
+  display:inline-block;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  margin-right:6px;
+}
+
+/* INFORMATION */
+
+.stat {
+  padding:12px;
+  background:#f5f9f6;
+  border:1px solid var(--border);
+  border-radius:8px;
+  margin-bottom:9px;
+}
+
+.stat-label {
+  font-size:10px;
+  color:#68786e;
+  font-weight:bold;
+}
+
+.stat-value {
+  font-size:22px;
+  font-weight:bold;
+  color:var(--green);
+  margin-top:5px;
+}
+
+.ea-card {
+  background:#f5faf6;
+  border:1px solid #d3e2d7;
+  border-radius:8px;
+  padding:12px;
+}
+
+.ea-name {
+  font-size:15px;
+  font-weight:bold;
+  margin:7px 0;
+}
+
+.ea-meta {
+  font-size:12px;
+  line-height:1.9;
+  color:#516258;
+}
+
+.status {
+  background:#edf5ef;
+  padding:10px;
+  border-radius:7px;
+  margin-top:10px;
+  font-size:12px;
+  line-height:1.5;
+}
+
+.status.good {
+  background:#e3f5e8;
+  color:#126a37;
+}
+
+.status.warning {
+  background:#fff4dc;
+  color:#805b09;
+}
+
+.results {
+  max-height:220px;
+  overflow:auto;
+  margin-top:8px;
+  border:1px solid var(--border);
+  border-radius:7px;
+}
+
+.result {
+  padding:9px;
+  border-bottom:1px solid #edf0ed;
+  cursor:pointer;
+  font-size:12px;
+}
+
+.result:hover {
+  background:#edf6ef;
+}
+
+.result small {
+  display:block;
+  color:#718078;
+  margin-top:4px;
+}
+
+.hint {
+  font-size:11px;
+  color:#728077;
+  line-height:1.5;
+}
+
+footer {
+  text-align:center;
+  padding:12px;
+  color:#718077;
+  font-size:10px;
+}
+
+@media(max-width:1050px) {
+  main {
+    grid-template-columns:260px 1fr;
+  }
+
+  .right-panel {
+    grid-column:1/-1;
+  }
+}
+
+@media(max-width:700px) {
+  header {
+    padding:12px;
+  }
+
+  .header-title {
+    font-size:15px;
+  }
+
+  main {
+    display:flex;
+    flex-direction:column;
+    padding:7px;
+  }
+
+  #map {
+    height:60vh;
+    min-height:400px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <div class="flag"></div>
+    <div>
+      <div class="header-title">
+        SENTINEL SURVEY | EA NAVIGATION & LOCATOR
+      </div>
+      <div class="header-sub">
+        Enumeration Area Field Navigation | The Gambia
+      </div>
+    </div>
+  </div>
+  <div style="font-size:11px">FIELD ENUMERATOR TOOL</div>
+</header>
+
+<main>
+
+<!-- LEFT PANEL -->
+
+<section class="panel">
+
+  <div class="panel-heading">
+    FIND ENUMERATION AREA
+  </div>
+
+  <div class="panel-content">
+
+    <div class="field">
+      <label>Search EA</label>
+      <input id="search"
+      placeholder="Search EA name or code...">
+    </div>
+
+    <div class="field">
+      <label>Local Government Area</label>
+      <select id="lga">
+        <option value="">All LGAs</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>District</label>
+      <select id="district">
+        <option value="">All Districts</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Ward</label>
+      <select id="ward">
+        <option value="">All Wards</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Select EA</label>
+      <select id="ea">
+        <option value="">Choose EA</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button onclick="showSelectedEA()">Show EA</button>
+      <button class="secondary" onclick="resetMap()">Reset</button>
+    </div>
+
+    <div class="results" id="results"></div>
+
+    <hr style="border:0;border-top:1px solid #ddd;margin:18px 0">
+
+    <label>GPS POSITION</label>
+
+    <div class="btn-row">
+      <button onclick="locateMe()">Locate Me</button>
+      <button class="secondary" onclick="toggleTracking()"
+      id="trackingBtn">Start Tracking</button>
+    </div>
+
+    <p class="hint">
+      Allow location access in your browser.
+      For accurate positioning, use your device outdoors.
+    </p>
+
+  </div>
+</section>
+
+<!-- MAP PANEL -->
+
+<section class="panel map-panel">
+
+  <div id="map"></div>
+
+  <div class="map-tools">
+    <button onclick="setSatellite()">Satellite</button>
+    <button class="secondary" onclick="setStreets()">Street Map</button>
+    <button class="secondary" onclick="fitAll()">Show All EAs</button>
+  </div>
+
+  <div class="legend">
+    <div><span class="swatch"></span>Selected EA boundary</div>
+    <div><span class="dot" style="background:#1477d4"></span>Enumerator location</div>
+    <div><span class="dot" style="background:#168d4c"></span>EA destination</div>
+  </div>
+
+</section>
+
+<!-- RIGHT PANEL -->
+
+<section class="panel right-panel">
+
+  <div class="panel-heading">
+    FIELD NAVIGATION
+  </div>
+
+  <div class="panel-content">
+
+    <div class="stat">
+      <div class="stat-label">TOTAL SELECTED EAs</div>
+      <div class="stat-value" id="totalEAs">0</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">GPS STATUS</div>
+      <div class="stat-value" style="font-size:16px"
+      id="gpsStatus">Not started</div>
+      <div class="hint" id="accuracy">Waiting for GPS</div>
+    </div>
+
+    <div class="stat">
+      <div class="stat-label">DISTANCE TO EA</div>
+      <div class="stat-value" id="distance">—</div>
+      <div class="hint" id="distanceNote">Select an EA</div>
+    </div>
+
+    <div class="ea-card">
+
+      <div class="stat-label">SELECTED ENUMERATION AREA</div>
+
+      <div class="ea-name" id="eaName">
+        No EA selected
+      </div>
+
+      <div class="ea-meta" id="eaDetails">
+        Select an EA from the search panel.
+      </div>
+
+      <div class="status" id="arrivalStatus">
+        Your arrival status will appear here.
+      </div>
+
+      <button style="width:100%;margin-top:12px"
+      onclick="navigateGoogle()" id="navigateBtn" disabled>
+        Navigate in Google Maps
+      </button>
+
+      <p class="hint">
+        Google Maps navigates to a representative point
+        inside the EA. The destination is not necessarily
+        a road-accessible entrance.
+      </p>
+
+    </div>
+
+    <div class="status warning">
+      GPS position is processed in your browser.
+      Continuous tracking requires this page to remain open.
+    </div>
+
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Produced by Ansu Singhateh |
+  GIS Analyst | GIS / Cartography Unit |
+  Gambia Bureau of Statistics
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.2.0/turf.min.js"></script>
+<script src="https://unpkg.com/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
+
+<script>
+
+/* ===================================
+   MAP INITIALISATION
+=================================== */
+
+const map = L.map('map', {
+  preferCanvas:true
+}).setView([13.45,-15.5],8);
+
+const streets = L.tileLayer(
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+  {
+    maxZoom:19,
+    attribution:'© OpenStreetMap contributors'
+  }
+);
+
+const satellite = L.tileLayer(
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  {
+    maxZoom:19,
+    attribution:'Tiles © Esri'
+  }
+);
+
+streets.addTo(map);
+
+
+/* ===================================
+   DATA VARIABLES
+=================================== */
+
+let eaData = [];
+let boundaryLayer = null;
+let selectedLayer = null;
+let selectedEA = null;
+let gpsMarker = null;
+let accuracyCircle = null;
+let currentPosition = null;
+let watchID = null;
+let allBounds = null;
+
+const $ = id => document.getElementById(id);
+
+function prop(feature,key) {
+  return String(feature.properties?.[key] ?? '');
+}
+
+function eaName(feature) {
+  return prop(feature,'eaname') ||
+         prop(feature,'EA_Name') ||
+         prop(feature,'name') ||
+         'Enumeration Area';
+}
+
+function eaCode(feature) {
+  return prop(feature,'feacode') ||
+         prop(feature,'EA_code') ||
+         prop(feature,'eacode') ||
+         prop(feature,'id') ||
+         'Not available';
+}
+
+
+/* ===================================
+   LOAD KML
+=================================== */
+
+async function loadKML() {
+
+  try {
+
+    const response = await fetch('./Sentinel_EAs.kml');
+
+    if(!response.ok) {
+      throw new Error('KML file not found. Keep it beside the HTML file.');
+    }
+
+    const kmlText = await response.text();
+
+    const parser = new DOMParser();
+
+    const xml = parser.parseFromString(
+      kmlText,
+      'application/xml'
+    );
+
+    if(xml.querySelector('parsererror')) {
+      throw new Error('Unable to read the KML structure.');
+    }
+
+    const geojson = toGeoJSON.kml(xml);
+
+    eaData = geojson.features.filter(f =>
+      f.geometry &&
+      ['Polygon','MultiPolygon'].includes(f.geometry.type)
+    );
+
+    if(!eaData.length) {
+      throw new Error('No EA polygon boundaries found in the KML.');
+    }
+
+    boundaryLayer = L.geoJSON(geojson, {
+
+      filter: f => f.geometry &&
+        ['Polygon','MultiPolygon'].includes(f.geometry.type),
+
+      style: {
+        color:'#b87916',
+        weight:1.5,
+        fillColor:'#e9b949',
+        fillOpacity:0.15
+      },
+
+      onEachFeature:(feature,layer)=>{
+
+        layer.bindTooltip(eaName(feature), {
+          sticky:true
+        });
+
+        layer.on('click',()=>selectEA(feature));
+      }
+
+    }).addTo(map);
+
+    allBounds = boundaryLayer.getBounds();
+
+    if(allBounds.isValid()) {
+      map.fitBounds(allBounds.pad(0.05));
+    }
+
+    $('totalEAs').textContent = eaData.length;
+
+    populateFilters();
+
+    updateResults();
+
+    console.log('Loaded EA features:',eaData.length);
+
+  } catch(error) {
+
+    alert(
+      error.message +
+      '\n\nCheck that Sentinel_EAs.kml is in the same folder and open this application through a web server.'
+    );
+
+    console.error(error);
+  }
+}
+
+
+/* ===================================
+   FILTERS
+=================================== */
+
+function unique(values) {
+  return [...new Set(values.filter(v=>v))].sort();
+}
+
+function fillSelect(id,values,first) {
+
+  const select = $(id);
+
+  select.innerHTML =
+    `<option value="">${first}</option>`;
+
+  values.forEach(v=>{
+
+    const option = document.createElement('option');
+
+    option.value = v;
+    option.textContent = v;
+
+    select.appendChild(option);
+
+  });
+}
+
+function populateFilters() {
+
+  fillSelect(
+    'lga',
+    unique(eaData.map(f=>prop(f,'lganame'))),
+    'All LGAs'
+  );
+
+  updateFilters();
+}
+
+function updateFilters() {
+
+  const lga = $('lga').value;
+
+  const lgaFeatures = eaData.filter(f=>
+    !lga || prop(f,'lganame')===lga
+  );
+
+  fillSelect(
+    'district',
+    unique(lgaFeatures.map(f=>prop(f,'distname'))),
+    'All Districts'
+  );
+
+  updateWard();
+}
+
+function updateWard() {
+
+  const lga = $('lga').value;
+  const district = $('district').value;
+
+  const arr = eaData.filter(f=>
+    (!lga || prop(f,'lganame')===lga) &&
+    (!district || prop(f,'distname')===district)
+  );
+
+  fillSelect(
+    'ward',
+    unique(arr.map(f=>prop(f,'wardname'))),
+    'All Wards'
+  );
+
+  updateResults();
+}
+
+function filteredEAs() {
+
+  const lga = $('lga').value;
+  const district = $('district').value;
+  const ward = $('ward').value;
+
+  const search = $('search').value.toLowerCase().trim();
+
+  return eaData.filter(f=>{
+
+    const matches =
+      !search ||
+      eaName(f).toLowerCase().includes(search) ||
+      eaCode(f).toLowerCase().includes(search) ||
+      Object.values(f.properties || {}).some(v=>
+        String(v).toLowerCase().includes(search)
+      );
+
+    return (
+      (!lga || prop(f,'lganame')===lga) &&
+      (!district || prop(f,'distname')===district) &&
+      (!ward || prop(f,'wardname')===ward) &&
+      matches
+    );
+
+  });
+}
+
+function updateResults() {
+
+  const arr = filteredEAs();
+
+  const select = $('ea');
+
+  select.innerHTML =
+    '<option value="">Choose EA</option>';
+
+  arr.forEach(f=>{
+
+    const index = eaData.indexOf(f);
+
+    const option = document.createElement('option');
+
+    option.value = index;
+    option.textContent = eaName(f)+' | '+eaCode(f);
+
+    select.appendChild(option);
+
+  });
+
+  $('results').innerHTML = '';
+
+  arr.forEach(f=>{
+
+    const div = document.createElement('div');
+
+    div.className = 'result';
+
+    const title = document.createElement('b');
+    title.textContent = eaName(f);
+
+    const small = document.createElement('small');
+
+    small.textContent =
+      eaCode(f)+' | '+
+      prop(f,'lganame')+' | '+
+      prop(f,'distname')+' | '+
+      prop(f,'wardname');
+
+    div.appendChild(title);
+    div.appendChild(small);
+
+    div.onclick = ()=>selectEA(f);
+
+    $('results').appendChild(div);
+
+  });
+
+  if(!arr.length) {
+    $('results').textContent = 'No matching EAs found.';
+  }
+}
+
+
+/* ===================================
+   SELECT EA
+=================================== */
+
+function selectEA(feature) {
+
+  selectedEA = feature;
+
+  if(selectedLayer) {
+    map.removeLayer(selectedLayer);
+  }
+
+  selectedLayer = L.geoJSON(feature, {
+
+    style:{
+      color:'#e07800',
+      weight:3,
+      fillColor:'#ffc247',
+      fillOpacity:0.30
+    }
+
+  }).addTo(map);
+
+  const bounds = selectedLayer.getBounds();
+
+  if(bounds.isValid()) {
+    map.fitBounds(bounds.pad(0.2));
+  }
+
+  const point = turf.pointOnFeature(feature);
+
+  const coords = point.geometry.coordinates;
+
+  $('eaName').textContent = eaName(feature);
+
+  $('eaDetails').innerHTML = '';
+
+  const fields = [
+    ['EA Code',eaCode(feature)],
+    ['LGA',prop(feature,'lganame')],
+    ['District',prop(feature,'distname')],
+    ['Ward',prop(feature,'wardname')]
+  ];
+
+  fields.forEach(([name,value])=>{
+
+    const div = document.createElement('div');
+
+    div.textContent = name+': '+(value || 'Not recorded');
+
+    $('eaDetails').appendChild(div);
+
+  });
+
+  $('ea').value = eaData.indexOf(feature);
+
+  $('navigateBtn').disabled = false;
+
+  updateDistance();
+
+}
+
+
+/* ===================================
+   GOOGLE MAPS NAVIGATION
+=================================== */
+
+function navigateGoogle() {
+
+  if(!selectedEA) return;
+
+  const point = turf.pointOnFeature(selectedEA);
+
+  const [lon,lat] = point.geometry.coordinates;
+
+  const url =
+    'https://www.google.com/maps/dir/?api=1' +
+    '&destination='+lat+','+lon+
+    '&travelmode=driving';
+
+  window.open(url,'_blank','noopener');
+
+}
+
+
+/* ===================================
+   GPS LOCATION
+=================================== */
+
+function locateMe() {
+
+  if(!navigator.geolocation) {
+
+    alert('GPS is not supported by this browser.');
+
+    return;
+  }
+
+  $('gpsStatus').textContent = 'Locating...';
+
+  navigator.geolocation.getCurrentPosition(
+
+    position=>{
+
+      showPosition(position);
+
+      map.setView([
+        position.coords.latitude,
+        position.coords.longitude
+      ],17);
+
+      gpsMarker.openPopup();
+
+    },
+
+    error=>{
+
+      $('gpsStatus').textContent = 'GPS unavailable';
+
+      $('accuracy').textContent = error.message;
+
+    },
+
+    {
+      enableHighAccuracy:true,
+      timeout:20000,
+      maximumAge:3000
+    }
+
+  );
+
+}
+
+
+/* ===================================
+   CONTINUOUS GPS TRACKING
+=================================== */
+
+function toggleTracking() {
+
+  if(!navigator.geolocation) {
+
+    alert('GPS is unavailable.');
+
+    return;
+  }
+
+  if(watchID !== null) {
+
+    navigator.geolocation.clearWatch(watchID);
+
+    watchID = null;
+
+    $('trackingBtn').textContent = 'Start Tracking';
+
+    $('gpsStatus').textContent = 'Tracking stopped';
+
+    return;
+  }
+
+  watchID = navigator.geolocation.watchPosition(
+
+    showPosition,
+
+    error=>{
+
+      $('gpsStatus').textContent = 'GPS error';
+
+      $('accuracy').textContent = error.message;
+
+    },
+
+    {
+      enableHighAccuracy:true,
+      maximumAge:2000,
+      timeout:20000
+    }
+
+  );
+
+  $('trackingBtn').textContent = 'Stop Tracking';
+
+  $('gpsStatus').textContent = 'Tracking active';
+
+}
+
+
+/* ===================================
+   UPDATE GPS POSITION
+=================================== */
+
+function showPosition(position) {
+
+  currentPosition = position;
+
+  const lat = position.coords.latitude;
+  const lon = position.coords.longitude;
+  const accuracy = position.coords.accuracy;
+
+  if(!gpsMarker) {
+
+    gpsMarker = L.circleMarker(
+      [lat,lon],
+      {
+        radius:9,
+        color:'white',
+        weight:3,
+        fillColor:'#1477d4',
+        fillOpacity:1
+      }
+    ).addTo(map).bindPopup('Enumerator current position');
+
+  } else {
+
+    gpsMarker.setLatLng([lat,lon]);
+
+  }
+
+  if(!accuracyCircle) {
+
+    accuracyCircle = L.circle(
+      [lat,lon],
+      {
+        radius:accuracy,
+        color:'#1477d4',
+        weight:1,
+        fillOpacity:0.07
+      }
+    ).addTo(map);
+
+  } else {
+
+    accuracyCircle
+      .setLatLng([lat,lon])
+      .setRadius(accuracy);
+
+  }
+
+  $('gpsStatus').textContent = 'Location acquired';
+
+  $('accuracy').textContent =
+    'GPS accuracy: '+Math.round(accuracy)+' metres';
+
+  updateDistance();
+
+}
+
+
+/* ===================================
+   DISTANCE & EA ARRIVAL CHECK
+=================================== */
+
+function updateDistance() {
+
+  if(!currentPosition || !selectedEA) {
+
+    $('distance').textContent = '—';
+
+    $('distanceNote').textContent =
+      'Select an EA and enable GPS';
+
+    return;
+  }
+
+  const lat = currentPosition.coords.latitude;
+  const lon = currentPosition.coords.longitude;
+
+  const here = turf.point([lon,lat]);
+
+  const inside = turf.booleanPointInPolygon(
+    here,
+    selectedEA
+  );
+
+  const destination = turf.pointOnFeature(selectedEA);
+
+  const distance = turf.distance(
+    here,
+    destination,
+    {units:'kilometers'}
+  );
+
+  if(inside) {
+
+    $('distance').textContent = 'INSIDE EA';
+
+    $('distanceNote').textContent =
+      'GPS indicates you are within the EA boundary.';
+
+    $('arrivalStatus').textContent =
+      'You appear to have reached the selected EA. Confirm the boundary using local landmarks and field instructions.';
+
+    $('arrivalStatus').className = 'status good';
+
+  } else {
+
+    $('distance').textContent =
+      distance < 1
+      ? Math.round(distance*1000)+' metres'
+      : distance.toFixed(2)+' km';
+
+    $('distanceNote').textContent =
+      'Straight-line distance to representative EA point';
+
+    $('arrivalStatus').textContent =
+      'You are outside the selected EA boundary. Continue towards the destination and check your position again.';
+
+    $('arrivalStatus').className = 'status warning';
+
+  }
+
+}
+
+
+/* ===================================
+   MAP CONTROLS
+=================================== */
+
+function setSatellite() {
+
+  map.removeLayer(streets);
+
+  satellite.addTo(map);
+
+}
+
+function setStreets() {
+
+  map.removeLayer(satellite);
+
+  streets.addTo(map);
+
+}
+
+function fitAll() {
+
+  if(allBounds && allBounds.isValid()) {
+    map.fitBounds(allBounds.pad(0.05));
+  }
+
+}
+
+function showSelectedEA() {
+
+  const index = $('ea').value;
+
+  if(index !== '') {
+    selectEA(eaData[Number(index)]);
+  }
+
+}
+
+function resetMap() {
+
+  $('search').value = '';
+
+  $('lga').value = '';
+
+  updateFilters();
+
+  selectedEA = null;
+
+  if(selectedLayer) {
+    map.removeLayer(selectedLayer);
+    selectedLayer = null;
+  }
+
+  $('eaName').textContent = 'No EA selected';
+
+  $('eaDetails').textContent =
+    'Select an EA from the search panel.';
+
+  $('arrivalStatus').textContent =
+    'Your arrival status will appear here.';
+
+  $('arrivalStatus').className = 'status';
+
+  $('distance').textContent = '—';
+
+  $('navigateBtn').disabled = true;
+
+  fitAll();
+
+}
+
+
+/* ===================================
+   EVENT LISTENERS
+=================================== */
+
+$('lga').addEventListener('change',updateFilters);
+
+$('district').addEventListener('change',updateWard);
+
+$('ward').addEventListener('change',updateResults);
+
+$('search').addEventListener('input',updateResults);
+
+$('ea').addEventListener('change',showSelectedEA);
+
+
+/* ===================================
+   START APPLICATION
+=================================== */
+
+loadKML();
+
+</script>
+
+</body>
+</html>
