@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>SENTINEL SURVEY | EA NAVIGATION & LOCATOR</title>
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -229,7 +230,7 @@ button:disabled { opacity:.45;cursor:not-allowed; }
   font-size:12px;
 }
 
-.result:hover,.result.active { background:#edf6ef; }
+.result:hover { background:#edf6ef; }
 .result small { display:block;color:#718078;margin-top:4px; }
 
 .hint { font-size:11px;color:#728077;line-height:1.5; }
@@ -252,6 +253,14 @@ button:disabled { opacity:.45;cursor:not-allowed; }
   white-space:nowrap;
   box-shadow:0 1px 4px #0003;
   pointer-events:none;
+}
+
+.navigation-button {
+  width:100%;
+  margin-top:12px;
+  padding:13px 8px;
+  background:#087443;
+  font-size:13px;
 }
 
 footer {
@@ -294,7 +303,9 @@ footer {
 
 <main>
 
+<!-- LEFT PANEL -->
 <section class="panel">
+
   <div class="panel-heading">FIND ENUMERATION AREA</div>
 
   <div class="panel-content">
@@ -350,7 +361,9 @@ footer {
   </div>
 </section>
 
+<!-- MAP PANEL -->
 <section class="panel map-panel">
+
   <div id="map"></div>
 
   <div class="map-tools">
@@ -365,9 +378,12 @@ footer {
     <div><span class="dot" style="background:#1477d4"></span>Enumerator location</div>
     <div><span class="dot" style="background:#168d4c"></span>EA destination</div>
   </div>
+
 </section>
 
+<!-- RIGHT PANEL -->
 <section class="panel right-panel">
+
   <div class="panel-heading">FIELD NAVIGATION</div>
 
   <div class="panel-content">
@@ -392,8 +408,11 @@ footer {
     </div>
 
     <div class="ea-card">
+
       <div class="stat-label">SELECTED ENUMERATION AREA</div>
+
       <div class="ea-name" id="eaName">No EA selected</div>
+
       <div class="ea-meta" id="eaDetails">
         Select an EA from the search panel.
       </div>
@@ -402,16 +421,16 @@ footer {
         Your arrival status will appear here.
       </div>
 
-      <button style="width:100%;margin-top:12px"
+      <button class="navigation-button"
         onclick="navigateGoogle()" id="navigateBtn" disabled>
-        Navigate: My Location → Selected EA
+        NAVIGATE FROM MY CURRENT LOCATION
       </button>
 
       <p class="hint">
-        Google Maps uses your current GPS position as the origin and
-        a representative point inside the EA as the destination.
-        This destination may not be a road-accessible entrance.
+        Google Maps automatically uses your device's current location
+        as the starting point and the selected EA as the destination.
       </p>
+
     </div>
 
     <div class="status warning">
@@ -435,6 +454,7 @@ footer {
 <script src="https://unpkg.com/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
 
 <script>
+
 /* ===================================
    MAP INITIALISATION
 =================================== */
@@ -444,12 +464,18 @@ const map = L.map('map',{preferCanvas:true})
 
 const streets = L.tileLayer(
   'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-  {maxZoom:19,attribution:'© OpenStreetMap contributors'}
+  {
+    maxZoom:19,
+    attribution:'© OpenStreetMap contributors'
+  }
 );
 
 const satellite = L.tileLayer(
   'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-  {maxZoom:19,attribution:'Tiles © Esri'}
+  {
+    maxZoom:19,
+    attribution:'Tiles © Esri'
+  }
 );
 
 streets.addTo(map);
@@ -510,28 +536,29 @@ function wardName(feature) {
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g,c=>({
-    '&':'&amp;','<':'&lt;','>':'&gt;',
-    '"':'&quot;',"'":'&#39;'
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
   }[c]));
 }
 
 /* ===================================
-   EA LABEL PLACEMENT
+   EA CODE LABELS
 =================================== */
 
 function createEALabel(feature) {
 
-  // Use an interior point, not the polygon's bounding-box centre.
   const point = turf.pointOnFeature(feature);
   const [lon,lat] = point.geometry.coordinates;
-  const code = eaCode(feature);
 
   return L.marker([lat,lon],{
     interactive:false,
     keyboard:false,
     icon:L.divIcon({
       className:'ea-code-label',
-      html:`<span>${escapeHTML(code)}</span>`,
+      html:`<span>${escapeHTML(eaCode(feature))}</span>`,
       iconSize:[100,24],
       iconAnchor:[50,12]
     })
@@ -543,7 +570,9 @@ function createEALabel(feature) {
 =================================== */
 
 async function loadKML() {
+
   try {
+
     const response = await fetch('./Sentinel_EAs.kml',{cache:'no-store'});
 
     if(!response.ok) {
@@ -553,6 +582,7 @@ async function loadKML() {
     }
 
     const kmlText = await response.text();
+
     const xml = new DOMParser().parseFromString(
       kmlText,'application/xml'
     );
@@ -584,16 +614,14 @@ async function loadKML() {
 
         onEachFeature:(feature,layer)=>{
 
-          const code = eaCode(feature);
-
           layer.bindTooltip(
-            `${eaName(feature)} | ${code}`,
+            `${eaName(feature)} | ${eaCode(feature)}`,
             {sticky:true}
           );
 
           layer.bindPopup(`
             <b>${escapeHTML(eaName(feature))}</b><br>
-            EA Code: ${escapeHTML(code)}<br>
+            EA Code: ${escapeHTML(eaCode(feature))}<br>
             LGA: ${escapeHTML(lgaName(feature))}<br>
             District: ${escapeHTML(districtName(feature))}<br>
             Ward: ${escapeHTML(wardName(feature))}
@@ -623,7 +651,9 @@ async function loadKML() {
     console.log('Loaded EA features:',eaData.length);
 
   } catch(error) {
+
     console.error(error);
+
     $('totalEAs').textContent = '0';
     $('results').textContent = error.message;
 
@@ -639,14 +669,17 @@ async function loadKML() {
 =================================== */
 
 function unique(values) {
-  return [...new Set(values.filter(v=>v))].sort((a,b)=>a.localeCompare(b));
+  return [...new Set(values.filter(v=>v))]
+    .sort((a,b)=>a.localeCompare(b));
 }
 
 function fillSelect(id,values,first) {
+
   const select = $(id);
   const previous = select.value;
 
   select.innerHTML = '';
+
   const firstOption = document.createElement('option');
   firstOption.value = '';
   firstOption.textContent = first;
@@ -668,6 +701,7 @@ function populateFilters() {
 }
 
 function updateFilters() {
+
   const lga = $('lga').value;
 
   const subset = eaData.filter(f=>
@@ -684,6 +718,7 @@ function updateFilters() {
 }
 
 function updateWard() {
+
   const lga = $('lga').value;
   const district = $('district').value;
 
@@ -702,15 +737,20 @@ function updateWard() {
 }
 
 function filteredEAs() {
+
   const lga = $('lga').value;
   const district = $('district').value;
   const ward = $('ward').value;
   const search = $('search').value.toLowerCase().trim();
 
   return eaData.filter(f=>{
+
     const searchable = [
-      eaName(f),eaCode(f),lgaName(f),
-      districtName(f),wardName(f)
+      eaName(f),
+      eaCode(f),
+      lgaName(f),
+      districtName(f),
+      wardName(f)
     ].join(' ').toLowerCase();
 
     return (
@@ -723,16 +763,20 @@ function filteredEAs() {
 }
 
 function updateResults() {
+
   const arr = filteredEAs();
   const select = $('ea');
 
   select.innerHTML = '<option value="">Choose EA</option>';
 
   arr.forEach(feature=>{
+
     const index = eaData.indexOf(feature);
     const option = document.createElement('option');
+
     option.value = index;
     option.textContent = `${eaCode(feature)} | ${eaName(feature)}`;
+
     select.appendChild(option);
   });
 
@@ -744,6 +788,7 @@ function updateResults() {
   }
 
   arr.forEach(feature=>{
+
     const div = document.createElement('div');
     div.className = 'result';
 
@@ -751,11 +796,13 @@ function updateResults() {
     title.textContent = `${eaCode(feature)} | ${eaName(feature)}`;
 
     const small = document.createElement('small');
+
     small.textContent =
       `${lgaName(feature)} | ${districtName(feature)} | ${wardName(feature)}`;
 
     div.appendChild(title);
     div.appendChild(small);
+
     div.addEventListener('click',()=>selectEA(feature));
 
     $('results').appendChild(div);
@@ -767,6 +814,7 @@ function updateResults() {
 =================================== */
 
 function selectEA(feature) {
+
   selectedEA = feature;
 
   if(selectedLayer) map.removeLayer(selectedLayer);
@@ -781,7 +829,6 @@ function selectEA(feature) {
     }
   }).addTo(map);
 
-  // Representative point guaranteed to be within the EA.
   const destination = turf.pointOnFeature(feature);
   const [lon,lat] = destination.geometry.coordinates;
 
@@ -792,7 +839,7 @@ function selectEA(feature) {
       iconSize:[17,17],
       iconAnchor:[8,8]
     })
-  }).addTo(map).bindPopup('Selected EA representative destination');
+  }).addTo(map).bindPopup('Selected EA destination');
 
   const bounds = selectedLayer.getBounds();
 
@@ -800,7 +847,8 @@ function selectEA(feature) {
     map.fitBounds(bounds.pad(0.2));
   }
 
-  $('eaName').textContent = `${eaCode(feature)} | ${eaName(feature)}`;
+  $('eaName').textContent =
+    `${eaCode(feature)} | ${eaName(feature)}`;
 
   $('eaDetails').innerHTML = '';
 
@@ -810,43 +858,47 @@ function selectEA(feature) {
     ['District',districtName(feature)],
     ['Ward',wardName(feature)]
   ].forEach(([name,value])=>{
+
     const div = document.createElement('div');
     div.textContent = `${name}: ${value || 'Not recorded'}`;
+
     $('eaDetails').appendChild(div);
   });
 
   $('ea').value = eaData.indexOf(feature);
-  $('navigateBtn').disabled = !currentPosition;
+
+  // Navigation is available as soon as an EA is selected.
+  // Google Maps obtains the current location itself.
+  $('navigateBtn').disabled = false;
 
   updateDistance();
 }
 
 /* ===================================
    GOOGLE MAPS NAVIGATION
+   START = CURRENT DEVICE LOCATION
+   DESTINATION = SELECTED EA
 =================================== */
 
 function navigateGoogle() {
+
   if(!selectedEA) {
     alert('Please select an Enumeration Area first.');
     return;
   }
 
-  if(!currentPosition) {
-    alert('Please click Locate Me and acquire your GPS location first.');
-    return;
-  }
-
-  // Actual current GPS position = starting point
-  const startLat = currentPosition.coords.latitude;
-  const startLon = currentPosition.coords.longitude;
-
-  // Selected EA interior point = destination
+  // Representative point inside selected EA
   const destination = turf.pointOnFeature(selectedEA);
+
   const [destLon,destLat] = destination.geometry.coordinates;
+
+  // IMPORTANT:
+  // Do not provide an origin parameter.
+  // Google Maps automatically uses the device's current location
+  // as the starting point when location services are available.
 
   const url =
     'https://www.google.com/maps/dir/?api=1' +
-    '&origin=' + encodeURIComponent(`${startLat},${startLon}`) +
     '&destination=' + encodeURIComponent(`${destLat},${destLon}`) +
     '&travelmode=driving';
 
@@ -854,10 +906,11 @@ function navigateGoogle() {
 }
 
 /* ===================================
-   GPS LOCATION
+   GPS LOCATION FOR APPLICATION MAP
 =================================== */
 
 function locateMe() {
+
   if(!navigator.geolocation) {
     alert('GPS is not supported by this browser.');
     return;
@@ -866,7 +919,9 @@ function locateMe() {
   $('gpsStatus').textContent = 'Locating...';
 
   navigator.geolocation.getCurrentPosition(
+
     position=>{
+
       showPosition(position);
 
       map.setView([
@@ -890,22 +945,30 @@ function locateMe() {
   );
 }
 
+/* ===================================
+   CONTINUOUS GPS TRACKING
+=================================== */
+
 function toggleTracking() {
+
   if(!navigator.geolocation) {
     alert('GPS is unavailable.');
     return;
   }
 
   if(watchID !== null) {
+
     navigator.geolocation.clearWatch(watchID);
     watchID = null;
 
     $('trackingBtn').textContent = 'Start Tracking';
     $('gpsStatus').textContent = 'Tracking stopped';
+
     return;
   }
 
   watchID = navigator.geolocation.watchPosition(
+
     showPosition,
 
     error=>{
@@ -929,6 +992,7 @@ function toggleTracking() {
 =================================== */
 
 function showPosition(position) {
+
   currentPosition = position;
 
   const lat = position.coords.latitude;
@@ -936,6 +1000,7 @@ function showPosition(position) {
   const accuracy = position.coords.accuracy;
 
   if(!gpsMarker) {
+
     gpsMarker = L.circleMarker([lat,lon],{
       radius:9,
       color:'white',
@@ -943,28 +1008,32 @@ function showPosition(position) {
       fillColor:'#1477d4',
       fillOpacity:1
     }).addTo(map).bindPopup('Enumerator current position');
+
   } else {
+
     gpsMarker.setLatLng([lat,lon]);
   }
 
   if(!accuracyCircle) {
+
     accuracyCircle = L.circle([lat,lon],{
       radius:accuracy,
       color:'#1477d4',
       weight:1,
       fillOpacity:0.07
     }).addTo(map);
+
   } else {
+
     accuracyCircle
       .setLatLng([lat,lon])
       .setRadius(accuracy);
   }
 
   $('gpsStatus').textContent = 'Location acquired';
+
   $('accuracy').textContent =
     'GPS accuracy: ±' + Math.round(accuracy) + ' metres';
-
-  $('navigateBtn').disabled = !selectedEA;
 
   updateDistance();
 }
@@ -974,11 +1043,17 @@ function showPosition(position) {
 =================================== */
 
 function updateDistance() {
+
   if(!currentPosition || !selectedEA) {
+
     $('distance').textContent = '—';
     $('distanceNote').textContent = 'Select an EA and enable GPS';
-    $('arrivalStatus').textContent = 'Your arrival status will appear here.';
+
+    $('arrivalStatus').textContent =
+      'Your arrival status will appear here.';
+
     $('arrivalStatus').className = 'status';
+
     return;
   }
 
@@ -998,7 +1073,9 @@ function updateDistance() {
   );
 
   if(inside) {
+
     $('distance').textContent = 'INSIDE EA';
+
     $('distanceNote').textContent =
       'Your GPS point is within the selected EA boundary.';
 
@@ -1008,6 +1085,7 @@ function updateDistance() {
     $('arrivalStatus').className = 'status good';
 
   } else {
+
     $('distance').textContent =
       distance < 1
         ? Math.round(distance*1000) + ' metres'
@@ -1028,22 +1106,26 @@ function updateDistance() {
 =================================== */
 
 function setSatellite() {
+
   if(map.hasLayer(streets)) map.removeLayer(streets);
   if(!map.hasLayer(satellite)) satellite.addTo(map);
 }
 
 function setStreets() {
+
   if(map.hasLayer(satellite)) map.removeLayer(satellite);
   if(!map.hasLayer(streets)) streets.addTo(map);
 }
 
 function fitAll() {
+
   if(allBounds && allBounds.isValid()) {
     map.fitBounds(allBounds.pad(0.05));
   }
 }
 
 function showMyPosition() {
+
   if(!currentPosition) {
     locateMe();
     return;
@@ -1058,11 +1140,16 @@ function showMyPosition() {
 }
 
 function showSelectedEA() {
+
   const index = $('ea').value;
-  if(index !== '') selectEA(eaData[Number(index)]);
+
+  if(index !== '') {
+    selectEA(eaData[Number(index)]);
+  }
 }
 
 function resetMap() {
+
   $('search').value = '';
   $('lga').value = '';
   $('district').value = '';
@@ -1084,11 +1171,18 @@ function resetMap() {
 
   $('ea').value = '';
   $('eaName').textContent = 'No EA selected';
-  $('eaDetails').textContent = 'Select an EA from the search panel.';
-  $('arrivalStatus').textContent = 'Your arrival status will appear here.';
+
+  $('eaDetails').textContent =
+    'Select an EA from the search panel.';
+
+  $('arrivalStatus').textContent =
+    'Your arrival status will appear here.';
+
   $('arrivalStatus').className = 'status';
+
   $('distance').textContent = '—';
   $('distanceNote').textContent = 'Select an EA';
+
   $('navigateBtn').disabled = true;
 
   fitAll();
@@ -1126,6 +1220,6 @@ window.addEventListener('beforeunload',()=>{
 loadKML();
 
 </script>
+
 </body>
 </html>
-
